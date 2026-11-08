@@ -158,6 +158,9 @@ use Clubmanager\Models\User;
                             </li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
+                                <a class="dropdown-item" href="/account/password"><i class="bi bi-key me-2"></i> <?= __('password_change_title') ?></a>
+                            </li>
+                            <li>
                                 <form action="/logout" method="POST" class="m-0 p-0">
                                     <?= csrf_field() ?>
                                     <button type="submit" class="dropdown-item text-danger">

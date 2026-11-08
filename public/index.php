@@ -141,6 +141,8 @@ $router->get('/login', [AuthController::class, 'showLogin'], ['guest']);
 $router->post('/login', [AuthController::class, 'login']);
 $router->post('/logout', [AuthController::class, 'logout'], ['auth']);
 $router->post('/auth/lang', [AuthController::class, 'switchLanguage']);
+$router->get('/account/password', [AuthController::class, 'showPasswordForm'], ['auth']);
+$router->post('/account/password', [AuthController::class, 'changePassword'], ['auth']);
 
 // Dashboard
 $router->get('/dashboard', [DashboardController::class, 'index'], ['auth']);

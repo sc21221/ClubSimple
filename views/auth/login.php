@@ -21,7 +21,7 @@
                 <label for="email" class="form-label fw-semibold small"><?= __('login_email') ?></label>
                 <div class="input-group">
                     <span class="input-group-text bg-light"><i class="bi bi-envelope text-muted"></i></span>
-                    <input type="email" class="form-control" id="email" name="email" value="<?= e(old('email', 'admin@musikverein-denkendorf.de')) ?>" required autofocus placeholder="name@domain.de">
+                    <input type="email" class="form-control" id="email" name="email" value="<?= e(old('email', '')) ?>" required autofocus placeholder="name@domain.de">
                 </div>
             </div>
 
@@ -30,7 +30,7 @@
                 <label for="password" class="form-label fw-semibold small"><?= __('login_password') ?></label>
                 <div class="input-group">
                     <span class="input-group-text bg-light"><i class="bi bi-lock text-muted"></i></span>
-                    <input type="password" class="form-control" id="password" name="password" value="admin" required placeholder="••••••••">
+                    <input type="password" class="form-control" id="password" name="password" required placeholder="••••••••">
                 </div>
             </div>
 
