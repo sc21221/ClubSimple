@@ -2,12 +2,8 @@
 
 declare(strict_types=1);
 
-$databasePath = 'storage/.test_model_schema_' . bin2hex(random_bytes(8)) . '.sqlite';
-$absoluteDatabasePath = dirname(__DIR__) . '/' . $databasePath;
-putenv('DB_CONNECTION=sqlite');
-putenv('DB_SQLITE_PATH=' . $databasePath);
-
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Core\Database;
 use Clubmanager\Models\AuditLog;
@@ -52,7 +48,10 @@ try {
     }
     $_SESSION['user_name'] = 'Schema Test Operator';
 
-    $pdo = Database::getConnection();
+    $pdo = testDatabase();
+    \Clubmanager\Database\DatabaseInitializer::initialize($pdo);
+    $pdo->exec("SET SESSION sql_mode = 'STRICT_ALL_TABLES'");
+    useTestDatabase($pdo);
     $feeClass = new FeeClass([
         'name' => 'Schema Test Fee Class',
         'base_amount' => 12.50,
@@ -135,7 +134,7 @@ try {
         }
     }
     assertSchemaTest(
-        'SQLite updates updated_at when a model changes',
+        'MariaDB updates updated_at when a model changes',
         $freshMember !== null && $beforeTimestamp !== $freshMember->updated_at
     );
 
@@ -190,13 +189,13 @@ try {
             })
         );
         assertSchemaTest(
-            'Invalid enum values are rejected by SQLite',
+            'Invalid enum values are rejected by MariaDB',
             rejectsSchemaTest(static function () use ($pdo): void {
                 $pdo->exec("INSERT INTO `fee_classes` (`name`, `base_amount`, `billing_cycle`) VALUES ('Invalid Cycle', 1, 'Weekly')");
             })
         );
         assertSchemaTest(
-            'Orphaned fee records are rejected by SQLite',
+            'Orphaned fee records are rejected by MariaDB',
             rejectsSchemaTest(static function () use ($pdo, $feeClass): void {
                 $statement = $pdo->prepare("INSERT INTO `membership_fees` (`member_id`, `fee_class_id`, `amount`, `due_date`) VALUES (?, ?, 1, '2024-02-01')");
                 $statement->execute([99999999, $feeClass->id]);
@@ -214,9 +213,6 @@ try {
     unset($_SESSION['user_name']);
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_write_close();
-    }
-    if (file_exists($absoluteDatabasePath)) {
-        unlink($absoluteDatabasePath);
     }
 }
 

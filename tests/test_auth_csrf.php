@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Controllers\AuthController;
 use Clubmanager\Core\Auth;
@@ -22,10 +23,9 @@ class TestAuthController extends AuthController
 }
 
 Session::start();
-$db = new PDO('sqlite::memory:');
-$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db = testDatabase();
 $db->exec("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT, locale TEXT, remember_token TEXT)");
-(new ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+useTestDatabase($db);
 $cachedUser = new ReflectionProperty(Auth::class, 'currentUser');
 $failures = [];
 

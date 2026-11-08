@@ -3,19 +3,20 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Core\Database;
 use Clubmanager\Core\Session;
 
 if (($argv[1] ?? '') === '--request') {
     $input = json_decode(base64_decode($argv[2]), true, 512, JSON_THROW_ON_ERROR);
-    $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $db = testDatabase();
     $db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT, password TEXT, phone TEXT, admin INTEGER, role TEXT, locale TEXT, club_id INTEGER, remember_token TEXT, created_at TEXT, updated_at TEXT)');
-    $db->exec('CREATE TABLE audit_logs (id INTEGER PRIMARY KEY, timestamp TEXT, user_id INTEGER, action TEXT, entity_type TEXT, entity_id INTEGER, old_values TEXT, new_values TEXT, ip_address TEXT)');
+    $db->exec('CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTO_INCREMENT, timestamp TEXT, user_id INTEGER, action TEXT, entity_type TEXT, entity_id INTEGER, old_values TEXT, new_values TEXT, ip_address TEXT)');
     $insert = $db->prepare('INSERT INTO users (id, name, email, password, admin, role, locale) VALUES (?, ?, ?, ?, 0, ?, ?)');
     $insert->execute([1, 'First', 'first@example.org', $input['hashes'][0], 'user', 'de']);
     $insert->execute([2, 'Second', 'second@example.org', $input['hashes'][1], 'user', 'de']);
-    (new ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+    useTestDatabase($db);
 
     session_set_save_handler(new class implements SessionHandlerInterface {
         public function open(string $path, string $name): bool { return true; }

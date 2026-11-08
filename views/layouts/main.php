@@ -78,7 +78,7 @@ use Clubmanager\Models\User;
                         </ul>
                     </li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle <?= (str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/departments') || str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/functions') || str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/events') || str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/fee-classes')) ? 'active' : '' ?>" href="#" id="managementDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <a class="nav-link dropdown-toggle <?= (str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/departments') || str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/functions') || str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/events') || str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/fee-classes') || str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/instruments')) ? 'active' : '' ?>" href="#" id="managementDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="bi bi-gear me-1"></i> <?= __('nav_management') ?>
                         </a>
                         <ul class="dropdown-menu shadow-sm" aria-labelledby="managementDropdown">
@@ -86,6 +86,7 @@ use Clubmanager\Models\User;
                             <li><a class="dropdown-item" href="/functions"><i class="bi bi-person-badge me-2"></i> <?= __('nav_functions') ?></a></li>
                             <li><a class="dropdown-item" href="/events"><i class="bi bi-calendar-event me-2"></i> <?= __('nav_events') ?></a></li>
                             <li><a class="dropdown-item" href="/fee-classes"><i class="bi bi-tags me-2"></i> <?= __('nav_fee_classes') ?></a></li>
+                            <li><a class="dropdown-item <?= str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/instruments') ? 'active' : '' ?>" href="/instruments"><svg class="me-2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="10" rx="9" ry="2.5"/><path d="M3 10c0 6 3.5 9 9 9s9-3 9-9M8 18l-1 4m9-4 1 4M16 7l4-4"/><circle cx="21" cy="2" r="1"/></svg> <?= __('nav_instruments') ?></a></li>
                         </ul>
                     </li>
 

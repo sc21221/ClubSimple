@@ -3,18 +3,19 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Core\Database;
 use Clubmanager\Repositories\FeeClassRepository;
 
-$db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$db = testDatabase();
 $db->exec('CREATE TABLE fee_classes (id INTEGER PRIMARY KEY, name TEXT, base_amount REAL, billing_cycle TEXT, min_age INTEGER, max_age INTEGER, is_active INTEGER)');
 $db->exec('CREATE TABLE members (id INTEGER PRIMARY KEY, status TEXT)');
 $db->exec('CREATE TABLE member_fee_classes (member_id INTEGER, fee_class_id INTEGER, is_active INTEGER)');
 $db->exec("INSERT INTO fee_classes VALUES (1,'Zeta',10,'year',10,20,1), (2,'Alpha',30,'month',0,99,0), (3,'Beta',20,'year',10,15,1)");
 $db->exec("INSERT INTO members VALUES (1,'Aktiv'), (2,'Aktiv'), (3,'Inaktiv')");
 $db->exec('INSERT INTO member_fee_classes VALUES (1,1,1), (2,1,1), (3,2,1), (1,2,0), (1,3,1)');
-(new ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+useTestDatabase($db);
 $repo = new FeeClassRepository();
 $ids = static fn(array $classes): array => array_map(static fn($class) => (int) $class->id, $classes);
 $check = static function (bool $ok, string $message): void {

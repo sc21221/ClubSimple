@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Controllers\EventController;
 use Clubmanager\Core\Csrf;
@@ -20,12 +21,11 @@ class EventTestController extends EventController
 }
 
 session_start();
-$db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$db->exec('PRAGMA foreign_keys = ON');
+$db = testDatabase();
 $db->exec('CREATE TABLE members (id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT)');
-$db->exec(file_get_contents(__DIR__ . '/../database/migrate_events_sqlite.sql'));
+$db->exec(file_get_contents(__DIR__ . '/../database/migrate_events.sql'));
 $db->exec("INSERT INTO members VALUES (1, 'Anna', 'A'), (2, 'Ben', 'B')");
-(new ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+useTestDatabase($db);
 $controller = new EventTestController();
 $repo = new EventRepository();
 $token = Csrf::getToken();

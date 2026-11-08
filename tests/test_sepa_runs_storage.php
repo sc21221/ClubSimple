@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Core\Database;
 use Clubmanager\Database\DatabaseInitializer;
@@ -10,9 +11,9 @@ use Clubmanager\Models\Club;
 use Clubmanager\Services\SepaService;
 
 $check = static function (bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } };
-$db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$db = testDatabase();
 DatabaseInitializer::initialize($db);
-(new ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+useTestDatabase($db);
 $db->exec("INSERT INTO membership_fees (member_id, fee_class_id, amount, due_date) VALUES (1, 1, 5, '2020-01-01')");
 $db->exec("INSERT INTO member_fee_classes (member_id, fee_class_id, custom_amount, start_date) VALUES (1, 2, 12.50, '2020-01-01')");
 $service = new SepaService();
@@ -41,7 +42,7 @@ try {
         }
     }
     $check($db->query('SELECT sepa_run_id FROM membership_fees WHERE id = 1')->fetchColumn() === null, 'Legacy fee stays unlinked');
-    $db->exec("CREATE TRIGGER fail_fee BEFORE INSERT ON membership_fees WHEN NEW.sepa_run_id IS NOT NULL AND (SELECT COUNT(*) FROM membership_fees WHERE sepa_run_id = NEW.sepa_run_id) = 1 BEGIN SELECT RAISE(ABORT, 'test failure'); END");
+    $db->exec("CREATE TRIGGER fail_fee BEFORE INSERT ON membership_fees FOR EACH ROW BEGIN IF NEW.sepa_run_id IS NOT NULL AND (SELECT COUNT(*) FROM membership_fees WHERE sepa_run_id = NEW.sepa_run_id) = 1 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'test failure'; END IF; END");
     try {
         $service->executeDebitRun($club, $dueDate, 'Beitrag', false);
         throw new RuntimeException('Expected insertion failure');
@@ -64,14 +65,14 @@ try {
     }
 }
 
-$legacy = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$legacy->exec('PRAGMA foreign_keys = ON; CREATE TABLE membership_fees (id INTEGER PRIMARY KEY); INSERT INTO membership_fees VALUES (1)');
-$legacy->exec(file_get_contents(__DIR__ . '/../database/migrate_sepa_runs_sqlite.sql'));
+$legacy = testDatabase();
+$legacy->exec('CREATE TABLE membership_fees (id INTEGER PRIMARY KEY); INSERT INTO membership_fees VALUES (1)');
+$legacy->exec(file_get_contents(__DIR__ . '/../database/migrate_sepa_runs.sql'));
 $check($legacy->query('SELECT sepa_run_id FROM membership_fees')->fetchColumn() === null, 'Migration preserves legacy rows');
 try {
     $legacy->exec('UPDATE membership_fees SET sepa_run_id = 999 WHERE id = 1');
     throw new RuntimeException('Foreign key must reject unknown run');
 } catch (PDOException $e) {
-    $check(str_contains($e->getMessage(), 'FOREIGN KEY'), 'Unexpected foreign key error');
+    $check($e->getCode() === '23000', 'Unexpected foreign key error');
 }
 echo "SEPA run storage tests passed.\n";

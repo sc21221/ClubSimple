@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 // Prepare environment
 putenv("APP_DEBUG=true");
-putenv("DB_CONNECTION=sqlite");
-putenv("DB_SQLITE_PATH=storage/database.sqlite");
+$db = testDatabase();
+\Clubmanager\Database\DatabaseInitializer::initialize($db);
+useTestDatabase($db);
 
 echo "Testing Web Front Controller & Routes...\n";
 

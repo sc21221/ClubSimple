@@ -22,6 +22,7 @@ use Clubmanager\Controllers\DepartmentController;
 use Clubmanager\Controllers\EventController;
 use Clubmanager\Controllers\FeeClassController;
 use Clubmanager\Controllers\FunctionController;
+use Clubmanager\Controllers\InstrumentController;
 use Clubmanager\Controllers\MemberController;
 use Clubmanager\Controllers\ReportController;
 use Clubmanager\Controllers\SepaController;
@@ -168,6 +169,19 @@ $router->post('/members/{id}/events/{assignmentId}/delete', [EventController::cl
 $router->get('/members/{id}/export/json', [MemberController::class, 'exportGdprJson'], ['auth']);
 $router->get('/members/{id}/export/pdf', [MemberController::class, 'exportGdprPdf'], ['auth']);
 $router->post('/members/{id}/anonymize', [MemberController::class, 'anonymize'], ['auth']);
+
+// Instruments
+$router->get('/instruments', [InstrumentController::class, 'index'], ['auth']);
+$router->get('/instruments/create', [InstrumentController::class, 'create'], ['auth']);
+$router->post('/instruments', [InstrumentController::class, 'store'], ['auth']);
+$router->get('/instruments/{id}', [InstrumentController::class, 'show'], ['auth']);
+$router->get('/instruments/{id}/edit', [InstrumentController::class, 'edit'], ['auth']);
+$router->post('/instruments/{id}/update', [InstrumentController::class, 'update'], ['auth']);
+$router->post('/instruments/{id}/delete', [InstrumentController::class, 'delete'], ['auth']);
+$router->post('/instruments/{id}/documents', [InstrumentController::class, 'addDocument'], ['auth']);
+$router->get('/instruments/{id}/documents/{documentId}/download', [InstrumentController::class, 'downloadDocument'], ['auth']);
+$router->get('/instruments/{id}/documents/{documentId}/preview', [InstrumentController::class, 'previewDocument'], ['auth']);
+$router->post('/instruments/{id}/documents/{documentId}/delete', [InstrumentController::class, 'deleteDocument'], ['auth']);
 
 // Departments
 $router->get('/departments', [DepartmentController::class, 'index'], ['auth']);

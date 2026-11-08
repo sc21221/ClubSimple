@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Controllers\UserController;
 use Clubmanager\Core\Csrf;
@@ -17,10 +18,10 @@ class PasswordTestController extends UserController
 }
 
 session_start();
-$db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT, password TEXT, phone TEXT, admin INTEGER, role TEXT, locale TEXT, club_id INTEGER, created_at TEXT, updated_at TEXT)');
-$db->exec('CREATE TABLE audit_logs (id INTEGER PRIMARY KEY, timestamp TEXT, user_id INTEGER, action TEXT, entity_type TEXT, entity_id INTEGER, old_values TEXT, new_values TEXT, ip_address TEXT)');
-(new ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+$db = testDatabase();
+$db->exec('CREATE TABLE users (id INTEGER PRIMARY KEY AUTO_INCREMENT, name TEXT, email TEXT, password TEXT, phone TEXT, admin INTEGER, role TEXT, locale TEXT, club_id INTEGER, created_at TEXT, updated_at TEXT)');
+$db->exec('CREATE TABLE audit_logs (id INTEGER PRIMARY KEY AUTO_INCREMENT, timestamp TEXT, user_id INTEGER, action TEXT, entity_type TEXT, entity_id INTEGER, old_values TEXT, new_values TEXT, ip_address TEXT)');
+useTestDatabase($db);
 $controller = new PasswordTestController();
 $token = Csrf::getToken();
 $check = static function (bool $ok, string $message): void {

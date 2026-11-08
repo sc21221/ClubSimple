@@ -2,15 +2,8 @@
 
 declare(strict_types=1);
 
-// Setup clean test environment using isolated test database
-$testDbFile = __DIR__ . '/../storage/test_database.sqlite';
-if (file_exists($testDbFile)) {
-    unlink($testDbFile);
-}
-putenv("DB_CONNECTION=sqlite");
-putenv("DB_SQLITE_PATH=storage/test_database.sqlite");
-
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Core\Database;
 use Clubmanager\Core\Logger;
@@ -28,6 +21,8 @@ use Clubmanager\Services\SepaService;
 use Clubmanager\Services\ReportService;
 use Clubmanager\Services\GdprService;
 
+\Clubmanager\Core\Session::start();
+ob_start();
 echo "====================================================\n";
 echo "Clubmanager Automated Verification & Test Suite\n";
 echo "Version: 1.7 | Autor: Reinhard Schiessl\n";
@@ -49,7 +44,9 @@ function assertTest(string $name, bool $condition) {
 
 // 1. Test Database connection & Initializer
 try {
-    $db = Database::getConnection();
+    $db = testDatabase();
+    \Clubmanager\Database\DatabaseInitializer::initialize($db);
+    useTestDatabase($db);
     assertTest("Database connected via driver: " . Database::getDriver(), $db instanceof PDO);
 } catch (\Exception $e) {
     assertTest("Database connection failed: " . $e->getMessage(), false);
@@ -118,6 +115,7 @@ assertTest("SEPA XML contains DrctDbtTxInf transactions", str_contains($xml, '<D
 
 // Test SEPA Run Execution
 $runResult = $sepaService->executeDebitRun($club, date('Y-m-d', strtotime('+7 days')), 'Mitgliedsbeitrag 2025 Testlauf', true, (int)$adminUser->id);
+register_shutdown_function(static function () use ($runResult): void { if (is_file($runResult['filepath'])) { unlink($runResult['filepath']); } });
 assertTest("SEPA executeDebitRun created XML file on disk: " . $runResult['filename'], file_exists($runResult['filepath']));
 assertTest("SEPA executeDebitRun recorded recategorized members: " . $runResult['recategorized_count'], $runResult['recategorized_count'] >= 1);
 

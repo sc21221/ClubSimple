@@ -3,11 +3,12 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Core\Database;
 use Clubmanager\Repositories\MemberRepository;
 
-$db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$db = testDatabase();
 $db->exec('CREATE TABLE members (id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT, birth_date TEXT, join_date TEXT, membership_type TEXT, status TEXT, email TEXT, city TEXT, street TEXT)');
 $db->exec('CREATE TABLE member_fee_classes (member_id INTEGER, fee_class_id INTEGER, is_active INTEGER)');
 $db->exec("INSERT INTO members VALUES
@@ -16,7 +17,7 @@ $db->exec("INSERT INTO members VALUES
     (3, 'Carl', 'Zimmer', '1990-01-01', '2010-01-01', 'A', 'Inaktiv', '', '', ''),
     (4, 'Dora', 'Alpha', NULL, NULL, 'B', 'Aktiv', '', '', '')");
 $db->exec('INSERT INTO member_fee_classes VALUES (1, 7, 1), (2, 7, 1), (3, 8, 1)');
-(new ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+useTestDatabase($db);
 $repo = new MemberRepository();
 $ids = static fn(array $members): array => array_map(static fn($member) => (int) $member->id, $members);
 $check = static function (bool $ok, string $message): void {

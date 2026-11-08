@@ -22,7 +22,7 @@ $checks = [
     'Current classes are selected' => str_contains($html, 'value="3" selected') && str_contains($html, 'value="4" selected'),
     'Each form has a CSRF token' => substr_count($html, 'name="_csrf_token"') === 3,
     'Custom amount remains visible' => str_contains($html, '20,00'),
-    'Five tabs are rendered' => substr_count($html, 'role="tab"') === 5 && substr_count($html, 'role="tabpanel"') === 5,
+    'Eight tabs are rendered' => substr_count($html, 'role="tab"') === 8 && substr_count($html, 'role="tabpanel"') === 8,
     'Member and fee forms remain separate' => str_contains($html, 'id="member-edit-form" class="tab-content"') && substr_count($html, '<form ') === 3,
     'Invalid fields activate their tab' => str_contains($html, "addEventListener('invalid'") && str_contains($html, 'bootstrap.Tab.getOrCreateInstance'),
 ];

@@ -11,8 +11,8 @@ use RuntimeException;
 /**
  * Database Manager & PDO Wrapper
  *
- * Provides a lightweight, reliable database interface supporting both
- * MySQL/MariaDB and SQLite with transaction support and prepared statements.
+ * Provides a lightweight MySQL/MariaDB database interface with transaction
+ * support and prepared statements.
  *
  * @package Clubmanager\Core
  * @author  Reinhard Schiessl
@@ -25,9 +25,9 @@ class Database
     protected static ?PDO $instance = null;
 
     /**
-     * @var string Active driver name ('mysql' or 'sqlite')
+     * @var string Active driver name
      */
-    protected static string $driver = 'sqlite';
+    protected static string $driver = 'mysql';
 
     /**
      * Get or create the singleton PDO connection instance.
@@ -42,52 +42,29 @@ class Database
         }
 
         $config = require dirname(__DIR__, 2) . '/config/database.php';
-        $default = $config['default'] ?? 'sqlite';
-        static::$driver = $default;
+        $default = $config['default'] ?? 'mysql';
+        if ($default !== 'mysql') {
+            throw new RuntimeException("Unsupported database driver: {$default}");
+        }
         $connConfig = $config['connections'][$default] ?? [];
 
         try {
-            if ($default === 'sqlite') {
-                $dbFile = $connConfig['database'];
-                $dbDir = dirname($dbFile);
-                if (!is_dir($dbDir)) {
-                    mkdir($dbDir, 0755, true);
-                }
+            $dsn = sprintf(
+                'mysql:host=%s;port=%d;dbname=%s;charset=%s',
+                $connConfig['host'],
+                $connConfig['port'],
+                $connConfig['database'],
+                $connConfig['charset'] ?? 'utf8mb4'
+            );
 
-                $isNew = !file_exists($dbFile) || filesize($dbFile) === 0;
+            static::$instance = new PDO(
+                $dsn,
+                $connConfig['username'],
+                $connConfig['password'],
+                $connConfig['options'] ?? []
+            );
 
-                static::$instance = new PDO(
-                    'sqlite:' . $dbFile,
-                    null,
-                    null,
-                    $connConfig['options'] ?? []
-                );
-
-                // Enable foreign keys in SQLite
-                static::$instance->exec('PRAGMA foreign_keys = ON;');
-
-                // If SQLite database file is newly created, initialize schema and seed data
-                if ($isNew) {
-                    \Clubmanager\Database\DatabaseInitializer::initialize(static::$instance, 'sqlite');
-                }
-            } elseif ($default === 'mysql') {
-                $dsn = sprintf(
-                    'mysql:host=%s;port=%d;dbname=%s;charset=%s',
-                    $connConfig['host'],
-                    $connConfig['port'],
-                    $connConfig['database'],
-                    $connConfig['charset'] ?? 'utf8mb4'
-                );
-
-                static::$instance = new PDO(
-                    $dsn,
-                    $connConfig['username'],
-                    $connConfig['password'],
-                    $connConfig['options'] ?? []
-                );
-            } else {
-                throw new RuntimeException("Unsupported database driver: {$default}");
-            }
+            static::$driver = $default;
 
             Logger::debug("Database connected successfully using driver [{$default}].");
             return static::$instance;
@@ -97,31 +74,13 @@ class Database
                 'code' => $e->getCode(),
             ]);
 
-            // If MySQL failed and we are in development, try SQLite fallback
-            if ($default === 'mysql' && (getenv('APP_ENV') ?: 'development') === 'development') {
-                Logger::warning("Falling back to SQLite database...");
-                $sqliteConfig = $config['connections']['sqlite'];
-                $dbFile = $sqliteConfig['database'];
-                $dbDir = dirname($dbFile);
-                if (!is_dir($dbDir)) {
-                    mkdir($dbDir, 0755, true);
-                }
-                $isNew = !file_exists($dbFile) || filesize($dbFile) === 0;
-                static::$driver = 'sqlite';
-                static::$instance = new PDO('sqlite:' . $dbFile, null, null, $sqliteConfig['options'] ?? []);
-                static::$instance->exec('PRAGMA foreign_keys = ON;');
-                if ($isNew) {
-                    \Clubmanager\Database\DatabaseInitializer::initialize(static::$instance, 'sqlite');
-                }
-                return static::$instance;
-            }
 
             throw new RuntimeException("Database connection error: " . $e->getMessage(), (int)$e->getCode(), $e);
         }
     }
 
     /**
-     * Get the active driver name ('mysql' or 'sqlite').
+     * Get the active driver name ('mysql').
      *
      * @return string
      */

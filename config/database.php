@@ -5,25 +5,16 @@ declare(strict_types=1);
 /**
  * Database Configuration
  *
- * Supports MySQL / MariaDB (production standard) and SQLite (zero-config local runtime).
+ * MariaDB / MySQL connection settings.
  *
  * @package Clubmanager
  * @author  Reinhard Schiessl
  */
 
 return [
-    'default' => getenv('DB_CONNECTION') ?: 'sqlite',
+    'default' => getenv('DB_CONNECTION') ?: 'mysql',
 
     'connections' => [
-        'sqlite' => [
-            'driver' => 'sqlite',
-            'database' => __DIR__ . '/../' . (getenv('DB_SQLITE_PATH') ?: 'storage/database.sqlite'),
-            'options' => [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES => false,
-            ],
-        ],
         'mysql' => [
             'driver' => 'mysql',
             'host' => getenv('DB_HOST') ?: '127.0.0.1',

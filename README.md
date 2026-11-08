@@ -17,7 +17,7 @@ Webbasierte Vereinsverwaltungssoftware **"Clubmanager"** für den **Musikverein 
 - **Datum:** 16. Oktober 2025
 - **PHP-Kompatibilität:** Pure PHP 8.2+ (getestet und optimiert auf PHP 8.4 und kompatibel mit PHP 8.5)
 - **Architektur:** Custom MVC (Model-View-Controller) mit minimalen externen Abhängigkeiten
-- **Datenbankzugriff:** Data Mapper & Active Record Pattern mit Standalone PDO-Wrapper (Unterstützt MariaDB / MySQL sowie SQLite mit Zero-Config-Fallback)
+- **Datenbankzugriff:** Data Mapper & Active Record Pattern mit PDO und MariaDB / MySQL
 - **Frontend / UI:** HTML5, native PHP-Templates, Bootstrap 5 & Bootstrap Icons
 - **Internationalisierung (i18n):** Vollständige Zweisprachigkeit für Deutsch (`de`) und Englisch (`en`), auswählbar beim Login und dynamisch umschaltbar
 - **Technisches Logging:** Strukturierter Serilog-kompatibler JSON-Logger (CLEF-Format: Compact Log Event Format)
@@ -58,6 +58,11 @@ Webbasierte Vereinsverwaltungssoftware **"Clubmanager"** für den **Musikverein 
   - Recht auf Vergessenwerden (Art. 17 DSGVO): Unwiderrufliche Anonymisierung personenbezogener Daten unter Beibehaltung der Buchungshistorie für steuerliche Aufbewahrungsfristen.
   - DSGVO-konforme Archivierung (Soft-Delete auf Status `Inaktiv`).
 
+### Instrumentenarchiv
+- Unter Verwaltung können Vereins- und Leihinstrumente einschließlich Seriennummer, Baujahr, Zustand und Mitgliedszuordnung verwaltet werden. Verträge, Versicherungen sowie Wartungs- und Reparaturnachweise können als Text und optional mit PDF-, JPEG- oder PNG-Datei hinterlegt werden.
+- Dateien liegen privat unter `storage/instrument-documents`; dieses Verzeichnis muss für den Webserver beschreibbar sein und darf nicht öffentlich ausgeliefert werden. Das Anwendungslimit beträgt 10 MB pro Datei; `upload_max_filesize` und `post_max_size` können zusätzlich begrenzen. Datenbank und Dateiablage gemeinsam sichern.
+- Vor der Aktualisierung einer bestehenden Datenbank eine Sicherung erstellen und `database/migrate_instruments.sql` ausführen. Bestehende Datenbanken werden nicht automatisch migriert.
+
 ### 2.4 Beitragsklassen & Beitragszuweisung (`fee_classes` & `member_fee_classes`)
 - CRUD-Verwaltung für Beitragsklassen:
   - `name`, `description`, `base_amount`, `currency`, `billing_cycle` (`Jährlich`, `Halbjährlich`, `Vierteljährlich`, `Monatlich`), `min_age`, `max_age`, `is_active`.
@@ -80,7 +85,7 @@ Webbasierte Vereinsverwaltungssoftware **"Clubmanager"** für den **Musikverein 
   - Verbuchung jeder Transaktion in `membership_fees` mit Status `Offen`.
   - Jeder erfolgreiche Lauf erhält einen eigenen Datensatz in `sepa_runs`: `id` (automatischer Primärschlüssel), `created_at` (Erstellungszeitpunkt der Datenbank) und `due_date` (Fälligkeit). Auch Läufe mit gleichem Datum sind getrennt.
   - Jede zugehörige Beitragsklassenbuchung verweist über `membership_fees.sepa_run_id` auf diesen Lauf (nullable, indizierter Fremdschlüssel, Löschen referenzierter Läufe gesperrt). Lauf und Buchungen werden gemeinsam transaktional gespeichert; Altbuchungen bleiben `NULL` und werden nicht nachträglich zugeordnet.
-  - Für bestehende Datenbanken nach einer Sicherung einmal `database/migrate_sepa_runs.sql` (MariaDB/MySQL) bzw. `database/migrate_sepa_runs_sqlite.sql` (SQLite) ausführen. Die Migrationen sind nicht wiederholbar; SQLite-Fremdschlüssel müssen pro Verbindung aktiviert sein. Die Initialisierung aktualisiert bestehende Tabellen nicht.
+  - Für bestehende Datenbanken nach einer Sicherung einmal `database/migrate_sepa_runs.sql` ausführen. Die Migration ist nicht wiederholbar und aktualisiert bestehende Tabellen nicht automatisch.
   - XML-Datei und optionale Altersrekategorisierung entstehen weiterhin vor der Datenbanktransaktion und werden bei einem Buchungsfehler nicht zurückgerollt. Die bisherige datumsbasierte Historie bleibt unverändert.
   - Protokollierung im Audit-Trail und im Serilog-Event-Log.
   - Direkter Download der generierten `.xml`-Datei.
@@ -109,26 +114,26 @@ Webbasierte Vereinsverwaltungssoftware **"Clubmanager"** für den **Musikverein 
 ### 2.9 Vereinsstammdaten (`clubs` Tabelle)
 - Verwaltung der Vereinsdaten: Name, Untertitel, 1. Vorsitzender (`boss`), Anschrift, Kontaktdaten.
 - SEPA-Gläubigerdaten: Gläubiger-Identifikationsnummer (`bank_creditor_id`), Vereins-IBAN (`bank_iban`), BIC (`bank_bic`) und Kreditinstitut.
-- Das Kreditinstitut des Vereins darf bis zu 100 Zeichen lang sein. Bei bestehenden MySQL-/MariaDB-Datenbanken nach einer Sicherung `database/migrate_club_bank_name.sql` einmal auf der richtigen Datenbank ausführen; `schema.sql` ändert bestehende Tabellen nicht. SQLite erzwingt die deklarierte `VARCHAR`-Länge nicht und benötigt hierfür keine Migration.
+- Das Kreditinstitut des Vereins darf bis zu 100 Zeichen lang sein. Bei bestehenden MySQL-/MariaDB-Datenbanken nach einer Sicherung `database/migrate_club_bank_name.sql` einmal auf der richtigen Datenbank ausführen; `schema.sql` ändert bestehende Tabellen nicht.
 
 ### 2.10 Abteilungen (Datenbankschema)
 - Unter „Abteilungen“ können Abteilungen angelegt, umbenannt und gelöscht sowie ihre Mitglieder angezeigt werden. Zugeordnete Abteilungen können erst nach dem Entfernen ihrer Zuordnungen gelöscht werden.
 - Im Tab „Abteilungen“ beim Bearbeiten eines Mitglieds lassen sich Abteilungen mit optionalem Datum und Beschreibung zuordnen und wieder entfernen. Jede Abteilung kann einem Mitglied einmal zugeordnet werden.
 - `departments`: `id` (automatisch erzeugter Primärschlüssel), `name` (`VARCHAR(100)`, Pflichtfeld).
 - `member_departments`: `id` (automatisch erzeugter Primärschlüssel), `member_id` und `department_id` (Pflichtfelder und Fremdschlüssel), `assigned_date` (`DATE`, optional), `description` (`TEXT`, optional). Das Paar `member_id`/`department_id` ist eindeutig; beim Löschen eines Mitglieds oder einer Abteilung werden dessen Zuordnungen gelöscht.
-- Für bestehende Datenbanken nach einer Sicherung `database/migrate_departments.sql` für MariaDB/MySQL bzw. `database/migrate_departments_sqlite.sql` für SQLite auf der richtigen Datenbank ausführen. Bei SQLite müssen Fremdschlüssel pro Verbindung mit `PRAGMA foreign_keys = ON` aktiviert sein; die Anwendung aktiviert sie beim Verbindungsaufbau. Die Migrationen erstellen fehlende Tabellen, ändern aber keine bereits vorhandenen Tabellen gleichen Namens.
+- Für bestehende Datenbanken nach einer Sicherung `database/migrate_departments.sql` auf der richtigen Datenbank ausführen. Die Migration erstellt fehlende Tabellen, ändert aber keine bereits vorhandenen Tabellen gleichen Namens.
 
 ### 2.11 Vereinsfunktionen (Datenbankschema)
 - `club_functions`: `id` (automatisch erzeugter Primärschlüssel), `name` (`VARCHAR(100)`, Pflichtfeld).
 - `member_functions`: `id`, `member_id` und `function_id` (Pflichtfelder und indizierte Fremdschlüssel), `start_date` (`DATE`, Pflichtfeld), `end_date` (`DATE`, optional) und `description` (`TEXT`, optional). Für dasselbe Mitglied und dieselbe Funktion sind mehrere Zeiträume möglich; Überschneidungen werden nicht verhindert. Beim Löschen eines Mitglieds oder einer Funktion werden die Zuordnungen gelöscht.
-- Für bestehende Datenbanken nach einer Sicherung `database/migrate_functions.sql` für MariaDB/MySQL bzw. `database/migrate_functions_sqlite.sql` für SQLite auf der richtigen Datenbank ausführen. Die Migrationen erstellen fehlende Tabellen, ändern aber keine bereits vorhandenen Tabellen gleichen Namens. SQLite-Fremdschlüssel müssen pro Verbindung mit `PRAGMA foreign_keys = ON` aktiviert sein.
+- Für bestehende Datenbanken nach einer Sicherung `database/migrate_functions.sql` auf der richtigen Datenbank ausführen. Die Migration erstellt fehlende Tabellen, ändert aber keine bereits vorhandenen Tabellen gleichen Namens.
 - Über **Funktionen** lassen sich Funktionen anlegen und bearbeiten; zugeordnete Funktionen können erst nach Entfernen ihrer Zuordnungen gelöscht werden. Im Tab **Funktionen** eines Mitglieds können Zuordnungen mit Startdatum, optionalem Enddatum und Beschreibung hinzugefügt oder entfernt werden.
 - Die Liste aktueller Mitglieder umfasst Zuordnungen ab einschließlich Startdatum bis einschließlich Enddatum; ohne Enddatum sind sie unbefristet. Die Historie enthält alle bereits begonnenen Zuordnungen, auch beendete, aber keine zukünftigen. Entfernte Zuordnungen erscheinen nicht mehr in der Historie.
 
 ### 2.12 Ereignisse (Datenbankschema)
 - `events`: `id` (automatisch erzeugter Primärschlüssel), `name` (`VARCHAR(100)`, Pflichtfeld).
 - `member_events`: `id`, `member_id` und `event_id` (Pflichtfelder und indizierte Fremdschlüssel), `event_date` (`DATE`, Pflichtfeld) und `description` (`TEXT`, optional). Wiederholte Zuordnungen desselben Ereignisses zum selben Mitglied sind auch am selben Datum erlaubt. Beim Löschen eines Mitglieds oder Ereignisses werden die Zuordnungen gelöscht.
-- Für bestehende Datenbanken nach einer Sicherung `database/migrate_events.sql` für MariaDB/MySQL bzw. `database/migrate_events_sqlite.sql` für SQLite auf der richtigen Datenbank ausführen. Die Migrationen erstellen fehlende Tabellen, ändern aber keine bereits vorhandenen Tabellen gleichen Namens. SQLite-Fremdschlüssel müssen pro Verbindung mit `PRAGMA foreign_keys = ON` aktiviert sein; SQLite erzwingt weder die Länge von `VARCHAR(100)` noch ein gültiges Datumsformat.
+- Für bestehende Datenbanken nach einer Sicherung `database/migrate_events.sql` auf der richtigen Datenbank ausführen. Die Migration erstellt fehlende Tabellen, ändert aber keine bereits vorhandenen Tabellen gleichen Namens.
 
 ---
 
@@ -138,11 +143,10 @@ Webbasierte Vereinsverwaltungssoftware **"Clubmanager"** für den **Musikverein 
 ClubSimple/
 ├── config/
 │   ├── app.php                # Anwendungsmetadaten & i18n
-│   ├── database.php           # DB-Verbindungen (MySQL / SQLite)
+│   ├── database.php           # DB-Verbindung (MariaDB / MySQL)
 │   └── logging.php            # Serilog/CLEF Konfiguration
 ├── database/
 │   ├── schema.sql             # MariaDB / MySQL DDL-Schema
-│   └── DatabaseInitializer.php# Auto-Migration & Denkendorf-Seeder
 ├── lang/
 │   ├── de.php                 # Deutsche Übersetzungen
 │   └── en.php                 # Englische Übersetzungen
@@ -200,8 +204,7 @@ ClubSimple/
 │       └── AuditLogController.php
 ├── storage/
 │   ├── logs/                  # Serilog JSON CLEF Logs
-│   ├── sepa/                  # Generierte pain.008.001.02 XML-Dateien
-│   └── database.sqlite        # SQLite-Datenbank (automatisch erzeugt)
+│   └── sepa/                  # Generierte pain.008.001.02 XML-Dateien
 ├── tests/
 │   ├── test_clubmanager.php                 # Unit- & Service-Verifikationstest
 │   ├── test_http_routes.php                # Front-Controller & Route-Test
@@ -217,19 +220,7 @@ ClubSimple/
 
 ## 4. Installation & Start
 
-### Schnellstart mit PHP Built-In Server (Zero-Config):
-Das System enthält eine integrierte automatische Schema-Initialisierung und Seeder-Logik. Es sind keine externen Datenbankserver zwingend erforderlich, um die Anwendung sofort auszuführen:
-
-```bash
-# 1. Autoloader generieren
-composer dump-autoload -o
-
-# 2. PHP Development-Server starten
-php -S localhost:8000 -t public/
-```
-Öffnen Sie anschließend `http://localhost:8000` im Browser.
-
-### Verwendung mit MariaDB / MySQL:
+### Einrichtung mit MariaDB / MySQL:
 1. Erstellen Sie eine Datenbank, z.B. `clubmanager`.
 2. Führen Sie `database/schema.sql` aus.
 3. Passen Sie die `.env`-Datei an:
@@ -241,6 +232,8 @@ php -S localhost:8000 -t public/
    DB_USERNAME=ihr_benutzer
    DB_PASSWORD=ihr_passwort
    ```
+4. Richten Sie einen Administrator wie unter „Deployment“ beschrieben ein.
+5. Installieren Sie die Abhängigkeiten mit `composer install` und starten Sie den Entwicklungsserver mit `php -S localhost:8000 -t public/`. Öffnen Sie `http://localhost:8000` im Browser.
 
 ### Deployment auf Shared Hosting (z. B. manitu)
 
@@ -271,31 +264,15 @@ Vor einem öffentlichen Einsatz müssen insbesondere die noch offenen Fragen zu 
 
 ### Schema-Integrität und Bestandsdaten
 
-Neu angelegte Datenbanken erhalten Fremdschlüssel für Mitglieder, Beitragszuordnungen und Buchungen, eine eindeutige Beitragszuordnung pro Mitglied/Klasse/Startdatum sowie zusätzliche Suchindizes. SQLite prüft außerdem die in MySQL als `ENUM` definierten Werte. Referenzierte Mitglieder und Beitragsklassen können nicht gelöscht werden; Beitragszuordnungen und Buchungshistorien bleiben erhalten. Mitglieder mit Historie können stattdessen archiviert oder anonymisiert werden.
+Neu angelegte Datenbanken erhalten Fremdschlüssel für Mitglieder, Beitragszuordnungen und Buchungen, eine eindeutige Beitragszuordnung pro Mitglied/Klasse/Startdatum sowie zusätzliche Suchindizes. Referenzierte Mitglieder und Beitragsklassen können nicht gelöscht werden; Beitragszuordnungen und Buchungshistorien bleiben erhalten. Mitglieder mit Historie können stattdessen archiviert oder anonymisiert werden.
 
-Die Initialisierung verwendet `CREATE TABLE IF NOT EXISTS` und ist keine Migration: Bereits vorhandene SQLite- und MySQL-Datenbanken erhalten diese Änderungen nicht automatisch. Vor einer manuellen Migration sind vorhandene doppelte Zuordnungen und verwaiste Datensätze zu prüfen und die Datenbank zu sichern. SQLite und MySQL unterscheiden sich weiterhin bei Unicode-Collation, erzwungenen `VARCHAR`-Längen, Dezimalpräzision sowie Datums-/Zeittypen.
+Der Schemaimport verwendet `CREATE TABLE IF NOT EXISTS` und ist keine Migration: Bereits vorhandene Datenbanken erhalten diese Änderungen nicht automatisch. Vor einer manuellen Migration sind vorhandene doppelte Zuordnungen und verwaiste Datensätze zu prüfen und die Datenbank zu sichern.
 
 Für Benutzerrollen enthält `users` zusätzlich `role` mit Standardwert `user`; die bisherige Zugriffskontrolle verwendet weiterhin `admin`. Für bestehende MariaDB-/MySQL-Datenbanken nach einer Sicherung `database/migrate_user_roles.sql` einmal auf der richtigen Datenbank ausführen. Dabei wird `admin = 1` zu `admin` und `admin = 0` zu `treasurer`; das bisherige Flag bleibt erhalten. Die Migration nur ausführen, wenn `role` noch nicht existiert.
 
-Für bestehende SQLite-Datenbanken nach einer Sicherung und bei gestoppter Anwendung die folgenden Anweisungen einmal auf der konfigurierten SQLite-Datei ausführen, sofern `role` noch nicht existiert:
+## 5. Automatisierte Tests ausführen
 
-```sql
-ALTER TABLE `users` ADD COLUMN `role` VARCHAR(20) NOT NULL DEFAULT 'user';
-UPDATE `users` SET `role` = CASE WHEN `admin` = 1 THEN 'admin' WHEN `admin` = 0 THEN 'treasurer' ELSE 'user' END;
-```
-
----
-
-## 5. Standard-Zugangsdaten (Demo-Seed)
-
-| Rolle | E-Mail | Passwort | Beschreibung |
-|---|---|---|---|
-| **Administrator** | `admin@musikverein-denkendorf.de` | `admin` | Voller Zugriff auf alle Bereiche inkl. Benutzer, Vereinsdaten und Audit-Trail |
-| **Kassenwart** | `kasse@musikverein-denkendorf.de` | `kasse` | Zugriff auf Dashboard, Mitglieder, Beitragsklassen, SEPA und Berichte |
-
----
-
-## 6. Automatisierte Tests ausführen
+Die Datenbanktests erstellen und löschen isolierte, zufällig benannte MariaDB-Datenbanken. Dafür `TEST_DB_USER` und bei Bedarf `TEST_DB_PASSWORD`, `TEST_DB_HOST` und `TEST_DB_PORT` setzen. Der Testbenutzer benötigt `CREATE`- und `DROP`-Rechte; dafür ausschließlich eine getrennte Testinstanz verwenden. Der optionale `DatabaseInitializer` enthält Demo-Zugänge mit bekannten Passwörtern und darf nicht auf produktive Datenbanken angewendet werden.
 
 Das System verfügt über eigenständige Testsuiten:
 

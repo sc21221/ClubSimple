@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Core\Database;
 use Clubmanager\Core\Request;
@@ -28,12 +29,12 @@ trait CaptureCatalogView
     }
 }
 
-$db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$db = testDatabase();
 foreach (['events', 'club_functions', 'departments'] as $table) {
     $db->exec("CREATE TABLE `$table` (id INTEGER PRIMARY KEY, name TEXT)");
     $db->exec("INSERT INTO `$table` VALUES (1, 'Zulu'), (2, 'Alpha'), (3, 'Alpha')");
 }
-(new ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+useTestDatabase($db);
 $check = static function (bool $ok, string $message): void {
     if (!$ok) { throw new RuntimeException($message); }
     echo "[PASS] $message\n";

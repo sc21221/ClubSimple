@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Controllers\DepartmentController;
 use Clubmanager\Core\Csrf;
@@ -20,13 +21,11 @@ class DepartmentTestController extends DepartmentController
 }
 
 session_start();
-$db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$db->exec('PRAGMA foreign_keys = ON');
+$db = testDatabase();
 $db->exec('CREATE TABLE members (id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT)');
-$db->exec('CREATE TABLE departments (id INTEGER PRIMARY KEY, name TEXT NOT NULL)');
-$db->exec('CREATE TABLE member_departments (id INTEGER PRIMARY KEY, member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE RESTRICT, department_id INTEGER NOT NULL REFERENCES departments(id) ON DELETE RESTRICT, assigned_date TEXT, description TEXT, UNIQUE(member_id, department_id))');
+$db->exec(file_get_contents(__DIR__ . '/../database/migrate_departments.sql'));
 $db->exec("INSERT INTO members VALUES (1, 'Anna', 'A'), (2, 'Ben', 'B')");
-(new ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+useTestDatabase($db);
 $controller = new DepartmentTestController();
 $repo = new DepartmentRepository();
 $token = Csrf::getToken();

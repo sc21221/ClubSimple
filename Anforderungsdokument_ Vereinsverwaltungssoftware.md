@@ -79,13 +79,13 @@ Ein administratives Journal zeigt protokollierte Änderungen mit Benutzer, Zeitp
 
 ## 4. Technische Umsetzung und Betrieb
 
-- PHP ab 8.2, PDO und `mbstring`; Datenbanktreiber für MariaDB/MySQL beziehungsweise SQLite sind erforderlich. Die Anwendung verwendet eine eigene MVC-Struktur mit Controllern, Models, Repositories, Services und PHP-Templates sowie Composer-Autoloading.
-- MariaDB/MySQL und SQLite werden unterstützt. Neue SQLite-Dateien werden initialisiert und können Demo-Daten erhalten; bestehende Datenbanken werden nicht automatisch migriert. MariaDB benötigt die Einrichtung des Schemas und eines Benutzerkontos separat.
+- PHP ab 8.2, PDO, `pdo_mysql` und `mbstring` sind erforderlich. Die Anwendung verwendet eine eigene MVC-Struktur mit Controllern, Models, Repositories, Services und PHP-Templates sowie Composer-Autoloading.
+- MariaDB benötigt die Einrichtung des Schemas und eines Benutzerkontos separat; bestehende Datenbanken werden nicht automatisch migriert.
 - Für den Betrieb muss der Dokumentenstamm auf `public/` zeigen. Konfiguration, Datenbankdateien, Logs und SEPA-Dateien dürfen nicht öffentlich abrufbar sein. Deployment, Sicherungen und Migrationen sind in der [README](README.md) beschrieben.
 
 ## Anhang: Datenbankschema
 
-Maßgeblich für Neuinstallationen sind [`database/schema.sql`](database/schema.sql) für MariaDB/MySQL und [`database/DatabaseInitializer.php`](database/DatabaseInitializer.php) für SQLite. Die Dateien unter `database/migrate_*.sql` enthalten Migrationen für bestehende Datenbanken; vor deren Anwendung Datenbank sichern und den vorhandenen Schemazustand prüfen. Ein Schemaimport aktualisiert bestehende Tabellen nicht automatisch.
+Maßgeblich für Neuinstallationen ist [`database/schema.sql`](database/schema.sql) für MariaDB. Die Dateien unter `database/migrate_*.sql` enthalten Migrationen für bestehende Datenbanken; vor deren Anwendung Datenbank sichern und den vorhandenen Schemazustand prüfen. Ein Schemaimport aktualisiert bestehende Tabellen nicht automatisch.
 
 | Tabelle | Zweck |
 | --- | --- |

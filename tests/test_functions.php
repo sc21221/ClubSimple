@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/mariadb.php';
 
 use Clubmanager\Controllers\FunctionController;
 use Clubmanager\Core\Csrf;
@@ -20,13 +21,11 @@ class FunctionTestController extends FunctionController
 }
 
 session_start();
-$db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$db->exec('PRAGMA foreign_keys = ON');
+$db = testDatabase();
 $db->exec('CREATE TABLE members (id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT)');
-$db->exec('CREATE TABLE club_functions (id INTEGER PRIMARY KEY, name TEXT NOT NULL)');
-$db->exec('CREATE TABLE member_functions (id INTEGER PRIMARY KEY, member_id INTEGER NOT NULL REFERENCES members(id), function_id INTEGER NOT NULL REFERENCES club_functions(id), start_date TEXT NOT NULL, end_date TEXT, description TEXT)');
+$db->exec(file_get_contents(__DIR__ . '/../database/migrate_functions.sql'));
 $db->exec("INSERT INTO members VALUES (1, 'Anna', 'A'), (2, 'Ben', 'B')");
-(new ReflectionProperty(Database::class, 'instance'))->setValue(null, $db);
+useTestDatabase($db);
 $controller = new FunctionTestController();
 $repo = new FunctionRepository();
 $token = Csrf::getToken();
